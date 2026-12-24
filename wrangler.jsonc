@@ -1,8 +1,10 @@
 {
-    "$schema": "https://unpkg.com/wrangler@4.149.0/config-schema.json",
+    "$schema": "https://unpkg.com/wrangler@4.173.1/config-schema.json",
     "name": "seating-chart",
     "main": "src/worker.js",
     "compatibility_date": "2026-09-01",
+    // the default, localhost, can resolve to ::1, which fails to bind where ipv6 is disabled
+    "dev": { "ip": "127.0.0.1" },
     // runs before `wrangler dev` and `wrangler deploy`, so deploys never ship stale css
     "build": {
         "command": "tailwindcss -i src/styles.css -o public/styles.css --minify"

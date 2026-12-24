@@ -9,8 +9,8 @@ Plain HTML/JS seating chart editor served by a Cloudflare Worker.
 ## Dev
 
 ```sh
-mise install   # node, tailwindcss standalone cli, wrangler
-mise run dev   # http://localhost:8787, local KV data lives in .wrangler/
+nix run       # http://localhost:8787, local KV data lives in .wrangler/
+nix develop   # shell with wrangler and tailwindcss
 ```
 
 ## API
@@ -21,6 +21,8 @@ mise run dev   # http://localhost:8787, local KV data lives in .wrangler/
 - `DELETE /api/charts/:id` delete a chart
 
 ## Deploy
+
+From `nix develop`:
 
 1. `wrangler login`
 2. Set `routes` in `wrangler.jsonc` to a custom domain on your Cloudflare account.
