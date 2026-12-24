@@ -9,6 +9,7 @@ Plain HTML/JS seating chart editor served by a Cloudflare Worker.
 ## Dev
 
 ```sh
+echo PASSWORD=dev > .dev.vars   # once, log in as ben / dev
 nix run       # http://localhost:8787, local KV data lives in .wrangler/
 nix develop   # shell with wrangler and tailwindcss
 ```
@@ -22,11 +23,11 @@ nix develop   # shell with wrangler and tailwindcss
 
 ## Deploy
 
-Runs at https://deskribe.nebsite.website. The worker has no auth of its own, so the
-domain has to be behind a Cloudflare Access application that only allows your email.
-Set that up before the first deploy.
+Runs at https://deskribe.nebsite.website. The worker asks for HTTP basic auth, user `ben`
+and the `PASSWORD` secret, and rejects every request while that secret is unset.
 
 From `nix develop`:
 
 1. `wrangler login`, with access to the account in `wrangler.jsonc`
 2. `wrangler deploy` (builds css first, creates the KV namespace on first run)
+3. `wrangler secret put PASSWORD` to set or change the password

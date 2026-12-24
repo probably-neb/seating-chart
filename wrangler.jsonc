@@ -13,8 +13,8 @@
     "assets": {
         "directory": "public",
         "binding": "ASSETS",
-        // everything else is served straight from public/ without invoking the worker
-        "run_worker_first": ["/api/*", "/canvas/*"]
+        // the worker checks the password before serving anything
+        "run_worker_first": true
     },
     "kv_namespaces": [
         // no id: wrangler creates the namespace on first deploy and `wrangler dev` uses a local one

@@ -1,4 +1,4 @@
-// Serves the chart API. Everything else is a static file from public/.
+// Serves the chart API and the static files from public/, all behind one password.
 
 const CHART_ID_PATTERN = /^chrt_[0-9a-zA-Z]{27}$/;
 // keeps a single chart well under the 25 MiB KV value limit
@@ -7,9 +7,18 @@ const CHART_MAX_BYTES = 1024 * 1024;
 export default {
     /**
      * @param {Request} req
-     * @param {{ CHARTS: KVNamespace, ASSETS: Fetcher }} env
+     * @param {{ CHARTS: KVNamespace, ASSETS: Fetcher, PASSWORD: string }} env
      */
     async fetch(req, env) {
+        // with PASSWORD unset nobody gets in
+        const authorization = `Basic ${btoa(`ben:${env.PASSWORD}`)}`;
+        if (!env.PASSWORD || req.headers.get("authorization") != authorization) {
+            return new Response("unauthorized", {
+                status: 401,
+                headers: { "www-authenticate": 'Basic realm="deskribe"' },
+            });
+        }
+
         const url = new URL(req.url);
 
         // /canvas/<chart_id> is one page, the chart id is read client side
@@ -30,9 +39,7 @@ export default {
         }
 
         const prefix = "/api/charts/";
-        if (!url.pathname.startsWith(prefix)) {
-            return new Response("not found", { status: 404 });
-        }
+        if (!url.pathname.startsWith(prefix)) return env.ASSETS.fetch(req);
         const id = decodeURIComponent(url.pathname.slice(prefix.length));
         if (!CHART_ID_PATTERN.test(id)) {
             return new Response("invalid chart id", { status: 400 });
