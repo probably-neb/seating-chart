@@ -22,11 +22,11 @@ nix develop   # shell with wrangler and tailwindcss
 
 ## Deploy
 
+Runs at https://deskribe.nebsite.website. The worker has no auth of its own, so the
+domain has to be behind a Cloudflare Access application that only allows your email.
+Set that up before the first deploy.
+
 From `nix develop`:
 
-1. `wrangler login`
-2. Set `routes` in `wrangler.jsonc` to a custom domain on your Cloudflare account.
-3. In Cloudflare Zero Trust, add a self-hosted Access application for that domain
-   with a policy allowing only your email. The worker has no auth of its own,
-   so do this before the first deploy.
-4. `wrangler deploy` (builds css first, creates the KV namespace on first run)
+1. `wrangler login`, with access to the account in `wrangler.jsonc`
+2. `wrangler deploy` (builds css first, creates the KV namespace on first run)

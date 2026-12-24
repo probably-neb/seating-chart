@@ -2,6 +2,7 @@
     "$schema": "https://unpkg.com/wrangler@4.173.1/config-schema.json",
     "name": "seating-chart",
     "main": "src/worker.js",
+    "account_id": "cfc32c7b7bf9564444f2399b62b863a4",
     "compatibility_date": "2026-09-01",
     // the default, localhost, can resolve to ::1, which fails to bind where ipv6 is disabled
     "dev": { "ip": "127.0.0.1" },
@@ -22,7 +23,6 @@
     // only reachable through the custom domain, which sits behind Cloudflare Access,
     // the *.workers.dev url would skip Access and expose every chart
     "workers_dev": false,
-    "preview_urls": false
-    // TODO: set before deploying
-    // "routes": [{ "pattern": "seating.example.com", "custom_domain": true }]
+    "preview_urls": false,
+    "routes": [{ "pattern": "deskribe.nebsite.website", "custom_domain": true }]
 }
