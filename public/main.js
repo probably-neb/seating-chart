@@ -1594,15 +1594,11 @@ function elem_animate_move_swap(elem_ref, move, swapping_with_ref) {
   elem_ref.addEventListener("transitionend", function cleanUp() {
     elem_ref.style.transition = "";
     elem_ref.style.position = element_prev_position;
-    delete elem_ref.style.top;
-    delete elem_ref.style.left;
+    elem_ref.style.top = "";
+    elem_ref.style.left = "";
     elem_ref.removeEventListener("transitionend", cleanUp);
 
-    if (final_next_sibling_ref) {
-      final_next_sibling_ref.insertBefore(elem_ref);
-    } else {
-      final_parent_ref.appendChild(elem_ref);
-    }
+    final_parent_ref.insertBefore(elem_ref, final_next_sibling_ref);
     document.body.removeChild(elevated_container_ref);
   });
 }
@@ -1681,15 +1677,11 @@ function elem_animate_move(element, move, center = false) {
   element.addEventListener("transitionend", function cleanUp() {
     element.style.transition = "";
     element.style.position = element_prev_position;
-    delete element.style.top;
-    delete element.style.left;
+    element.style.top = "";
+    element.style.left = "";
     element.removeEventListener("transitionend", cleanUp);
 
-    if (final_next_sibling) {
-      final_next_sibling.insertBefore(element);
-    } else {
-      final_parent.appendChild(element);
-    }
+    final_parent.insertBefore(element, final_next_sibling);
     document.body.removeChild(elevated_container);
   });
 }
