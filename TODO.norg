@@ -1,5 +1,5 @@
 * UNDO/REDO
-  - ( ) UNDO
+  - (x) UNDO
   -- (x) seat moving
   -- (x) student transfers
   -- (x) grid size changes
@@ -10,7 +10,7 @@
   -- (x) selection move
   -- (x) Undo Button
 
-  - ( ) REDO
+  - (x) REDO
   -- (x) Handle <C-y> keybinnd to redo
   -- (x) seat moving
   -- (x) student transfers
@@ -23,10 +23,8 @@
 
 * General Chart
   - (x) drag student to sidebar to unseat
-  - ( ) remove student from sidebar
+  - (x) remove student from sidebar
   - (x) name charts
-  - ( ) dev/prod local storage not synced?
-  - ( ) grid size shrink below seat pos handling (don't shrink or shift all seats)
   - ( ) improve closest_non_overlapping_pos algorithm to handle heaavy
   - ( ) don't clear selection if invalid
   - ( ) always expect seats in seat_refs to be non null (use asserts!)
@@ -45,7 +43,7 @@
 
   - ( ) infinite canvas display
   -- (x) remove GRID_W, GRID_H
-  --- ( ) implement grid_center_approx using grid_cell_px for selection paste
+  --- (x) implement grid_center_approx using grid_cell_px for selection paste
   -- (?) consider tracking current_grid_w and current_grid_h if needed
   -- (x) negative seat positions
   --- (x) fix all asserts that seat_pos > 0
@@ -63,8 +61,8 @@
   -- ( ) scroll when seat dragged off canvas
   -- ( ) update grid offset when undo/redoing to either center or restore view state from action
   -- ( ) determine whether can animate changes in grid_offset for smooth scrolling
-  -- ( ) movement
-  --- ( ) consider \<ctrl\>? + wasd | ^\<v\>
+  -- (x) movement
+  --- (x) consider \<ctrl\>? + wasd | ^\<v\>
   --- (x) right mouse button drag movement
   --- (_) consider using container_ref.scrollBy(grid_cell_px) for smooth movement - will need to track how this impacts layout (whether grid_offset is needed for seat + selection layout)
   -- ( ) sidebar
@@ -72,36 +70,3 @@
   --- (x) move clear all + clear students to top bar
   --- (x) add home button
   -- (x) Use estimate center for add seats
-
-** sonner
-   - ( ) import in layout
-   - ( ) PORT
-   -- ( ) Create Toast
-   --- (x) data-mounted logic - is needed for animations?
-   --- (x) offset calc
-   ---- (x) setting offset before remove # just skipping setting offset when removed
-   --- (x) height calc
-   ---- (x) `--initial-height` once mounted
-   ---- ( ) toastHeightsBefore
-   ----- (x) updating toastHeightsBefore for toasts after toast added
-   ----- ( ) updating toastHeightsBefore for toasts after toast removed
-   --- ( ) swipe to remove
-   ---- ( ) setting isSwiped and swipeOut correctly
-   ---- ( ) can just `ToastState.dismiss(id)` (+ setting swipeOut/isSwiped) and have region logic handle offset + height adjustments
-   --- ( ) timer
-   ---- ( ) pause when document hidden
-   ---- ( ) pause when interacting
-   ---- ( ) clear when dismissed
-   -- ( ) Keyboard shortcuts
-   --- ( ) focus toasts (sets expanded=true)
-   --- ( ) esc to unfocus
-   --- ( ) which region should be focused when multiple regions?
-   -- ( ) focus behavior
-   -- ( ) expanded behavior
-   --- ( ) set to false when toasts.length <= 1
-   -- ( ) Theme behavior
-   --- ( ) media query for setting theme
-   -- ( ) fixup props
-   --- ( ) toast props
-   --- ( ) toaster props
-   --- ( ) toaster region props
