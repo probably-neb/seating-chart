@@ -2206,8 +2206,6 @@ let action_stack = [];
 /**
  * @typedef {Object} Action_Selection_Delete
  * @property {'selection-delete'} kind
- * @property {GridPoint} start
- * @property {GridPoint} end
  * @property {Action_Clear_Seats["seats"]} seats
  */
 
@@ -2417,18 +2415,12 @@ function action_stack_redo() {
       break;
     }
     case "clear-students": {
-      void chart_clear_students();
+      seats_unseat_students(Object.values(action.student_id_to_seat_id).map(seat_ref_get_by_id));
       break;
     }
-    case "clear-seats": {
-      void chart_clear_seats();
-      break;
-    }
+    case "clear-seats":
     case "selection-delete": {
-      selection_clear();
-      for (const seat of action.seats) {
-        seat_delete(seat_ref_get_by_id(seat.id));
-      }
+      seats_delete(action.seats.map((seat) => seat_ref_get_by_id(seat.id)));
       break;
     }
     case "selection-paste": {
@@ -2453,70 +2445,40 @@ function action_stack_redo() {
 //}}}
 
 /**
- *
+ * @param {Iterable<HTMLElement>} seats
  * @returns {Action_Clear_Students["student_id_to_seat_id"]}
  */
-function chart_clear_students() {
+function seats_unseat_students(seats) {
   const student_id_to_seat_id = {};
-  for (let i = 0; i < seat_refs.length; i++) {
-    const seat_ref = seat_refs[i];
-    if (!is_seat_ref(seat_ref)) {
-      continue;
-    }
-    const seat_id = seat_ref.id;
+  for (const seat_ref of seats) {
     const student_ref = seat_student_get(seat_ref);
-    if (student_ref) {
-      const student_id = student_ref.id;
-      student_make_unseated(student_ref);
-      student_id_to_seat_id[student_id] = seat_id;
-    }
+    if (student_ref == null) continue;
+    student_make_unseated(student_ref);
+    student_id_to_seat_id[student_ref.id] = seat_ref.id;
   }
   return student_id_to_seat_id;
 }
 
 /**
+ * Deletes the seats, unseats whoever is in them and clears the selection
  *
+ * @param {Iterable<HTMLElement>} seats
  * @returns {Action_Clear_Seats["seats"]}
  */
-function chart_clear_seats() {
-  const seats = [];
-  while (seat_refs.length > 0) {
-    const seat_ref = seat_refs.pop();
-    if (!is_seat_ref(seat_ref)) {
-      continue;
-    }
-    const seat_id = seat_ref.id;
-    const student_ref = seat_student_get(seat_ref);
-    const student_id = student_ref ? student_ref.id : null;
-    const [gridX, gridY] = seat_abs_loc_get(seat_ref);
-    seats.push({ id: seat_id, gridX, gridY, student_id });
-    seat_delete(seat_ref);
-  }
-  return seats;
-}
-
-/**
- * Deletes the selected seats and clears the selection
- *
- * @returns {Action_Selection_Delete["seats"]}
- */
-function selection_delete() {
-  const selected_seats = [...selected_seat_refs_get()];
+function seats_delete(seats) {
+  // copied, seat_delete removes from seat_refs
+  const deleted_seat_refs = [...seats];
   selection_clear();
-
-  const seats = [];
-  for (const seat_ref of selected_seats) {
-    const student_ref = seat_student_get(seat_ref);
-    const student_id = student_ref ? student_ref.id : null;
+  return deleted_seat_refs.map((seat_ref) => {
     const [gridX, gridY] = seat_abs_loc_get(seat_ref);
-    seats.push({ id: seat_ref.id, gridX, gridY, student_id });
+    const student_id = seat_student_get(seat_ref)?.id ?? null;
     seat_delete(seat_ref);
-  }
-  return seats;
+    return { id: seat_ref.id, gridX, gridY, student_id };
+  });
 }
 
 /**
- * Recreates seats removed by chart_clear_seats or selection_delete
+ * Recreates seats removed by seats_delete
  *
  * @param {Action_Clear_Seats["seats"]} seats
  */
@@ -3373,10 +3335,7 @@ async function init() {
     }
     event.preventDefault();
 
-    const start = { ...selected_region.start };
-    const end = { ...selected_region.end };
-    const seats = selection_delete();
-    action_stack_push({ kind: "selection-delete", start, end, seats });
+    action_stack_push({ kind: "selection-delete", seats: seats_delete(selected_seat_refs_get()) });
   });
   // }}}
 
@@ -3423,17 +3382,21 @@ async function init() {
     student_count_update();
 
     document.getElementById("clear-button").addEventListener("click", () => {
-      const seats = chart_clear_seats();
-      action_stack_push({
-        kind: "clear-seats",
-        seats,
-      });
+      const selected_seats = selected_seat_refs_get();
+      if (selected_seats.length > 0) {
+        action_stack_push({ kind: "selection-delete", seats: seats_delete(selected_seats) });
+      } else {
+        action_stack_push({ kind: "clear-seats", seats: seats_delete(seat_refs) });
+      }
     });
 
     document
       .getElementById("clear-students-button")
       .addEventListener("click", () => {
-        const student_id_to_seat_id = chart_clear_students();
+        const selected_seats = selected_seat_refs_get();
+        const student_id_to_seat_id = seats_unseat_students(
+          selected_seats.length > 0 ? selected_seats : seat_refs
+        );
         action_stack_push({
           kind: "clear-students",
           student_id_to_seat_id,

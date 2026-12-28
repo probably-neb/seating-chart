@@ -30,8 +30,8 @@
   - ( ) always expect seats in seat_refs to be non null (use asserts!)
   - (?) when ctrl+click for creating seat, allow dragging to create multiple seats + show previews
   - (x) Deleting selection
-  - ( ) Clear all and clear students when selection is active should be scoped to selection
-  - ( ) Remove selection if empty on clear all and clear students
+  - (x) Clear all and clear students when selection is active should be scoped to selection
+  - (x) Remove selection if empty on clear all and clear students
   - ( ) Stop selection creation on mouseleave
   - ( ) Paste selection or create new seat from button at mouse pos if over canvas
 
