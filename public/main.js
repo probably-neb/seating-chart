@@ -1396,17 +1396,7 @@ function seat_create(gridX, gridY, id = null) {
       return;
     }
 
-    const student_index = Number.parseInt(
-      event.dataTransfer.getData("text/plain")
-    );
-
-    assert(
-      Number.isSafeInteger(student_index),
-      "student index exists on student on drop",
-      event.dataTransfer
-    );
-
-    const student_ref = student_refs[student_index];
+    const student_ref = student_ref_get_by_id(event.dataTransfer.getData("text/plain"));
     {
       const original_seat_ref = student_seat_get(student_ref);
       if (original_seat_ref == null) {
@@ -1861,6 +1851,8 @@ function student_count_update() {
     total == 0 ? "" : `${total - unseated} of ${total} seated`;
 }
 
+const STUDENT_DELETE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+
 function student_create(name, id = null) {
   const student_ref = document.createElement("div");
   student_ref.className = STUDENT_CLASSLIST_SIDEBAR;
@@ -1869,6 +1861,17 @@ function student_create(name, id = null) {
   const name_ref = document.createElement("span");
   name_ref.textContent = name;
   student_ref.appendChild(name_ref);
+  // only shown in the list. An icon, since the student's textContent is their name
+  const delete_button_ref = document.createElement("button");
+  delete_button_ref.className = "student-delete";
+  delete_button_ref.ariaLabel = `Remove ${name}`;
+  delete_button_ref.title = "Remove student";
+  delete_button_ref.innerHTML = STUDENT_DELETE_ICON;
+  delete_button_ref.addEventListener("click", () => {
+    action_stack_push({ kind: "student-delete", student_id: student_ref.id, name });
+    student_delete(student_ref);
+  });
+  student_ref.appendChild(delete_button_ref);
   student_ref.dataset[STUDENT_DATA_IDENTIFIER] = "";
 
   student_ref.id = id ?? ID.generate_for("student");
@@ -1876,7 +1879,6 @@ function student_create(name, id = null) {
   student_ref.title = name;
   student_ref.dataset.tone = String(1 + string_hash(student_ref.id) % STUDENT_TONE_COUNT);
 
-  const student_index = student_refs.length;
   student_refs.push(student_ref);
 
   student_ref.draggable = true;
@@ -1891,7 +1893,7 @@ function student_create(name, id = null) {
       DRAG_DATA_TYPE_KIND,
       DRAG_DATA_TYPE_KIND_STUDENT
     );
-    event.dataTransfer.setData("text/plain", student_index);
+    event.dataTransfer.setData("text/plain", student_ref.id);
     event.dataTransfer.setData("deskribe/student", "");
 
     student_ref.style.zIndex = 50;
@@ -1917,6 +1919,14 @@ function student_create(name, id = null) {
 
   student_seat_names_update();
   return student_ref;
+}
+
+/** @param {HTMLElement} student_ref an unseated student */
+function student_delete(student_ref) {
+  student_refs.splice(student_refs.indexOf(student_ref), 1);
+  student_ref.remove();
+  // someone with the same first name might not need their last initial now
+  student_seat_names_update();
 }
 
 const SOFT_HYPHEN = "\u00AD";
@@ -2110,7 +2120,7 @@ let action_stack_index = -1;
 let action_stack = [];
 
 /**
- * @typedef {Action_Seat_Move | Action_Seat_Create | Action_Seat_Delete | Action_Student_Seat_Assign | Action_Student_Unseat | Action_Student_Seat_Transfer | Action_Grid_Resize | Action_Selection_Move | Action_Clear_Students | Action_Clear_Seats | Action_Selection_Delete | Action_Selection_Paste} Action
+ * @typedef {Action_Seat_Move | Action_Seat_Create | Action_Seat_Delete | Action_Student_Seat_Assign | Action_Student_Unseat | Action_Student_Delete | Action_Student_Seat_Transfer | Action_Grid_Resize | Action_Selection_Move | Action_Clear_Students | Action_Clear_Seats | Action_Selection_Delete | Action_Selection_Paste} Action
  */
 
 /**
@@ -2154,6 +2164,13 @@ let action_stack = [];
  * @property {'student-unseat'} kind
  * @property {string} student_id
  * @property {string} seat_id
+ */
+
+/**
+ * @typedef {Object} Action_Student_Delete
+ * @property {'student-delete'} kind
+ * @property {string} student_id
+ * @property {string} name
  */
 
 /**
@@ -2274,6 +2291,10 @@ function action_stack_undo() {
       seat_student_set(seat_ref, student_ref);
       break;
     }
+    case "student-delete": {
+      sidebar_student_list_ref.appendChild(student_create(action.name, action.student_id));
+      break;
+    }
     case "student-seat-transfer": {
       const student_ref = student_ref_get_by_id(action.student_id);
       const from_seat_ref = seat_ref_get_by_id(action.from_seat_id);
@@ -2375,6 +2396,10 @@ function action_stack_redo() {
     }
     case "student-unseat": {
       student_make_unseated(student_ref_get_by_id(action.student_id));
+      break;
+    }
+    case "student-delete": {
+      student_delete(student_ref_get_by_id(action.student_id));
       break;
     }
     case "student-seat-transfer": {

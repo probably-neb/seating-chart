@@ -706,6 +706,45 @@
     .student-chip:hover {
         box-shadow: var(--shadow-hard);
     }
+    /* takes the place of the initial, so the name stays put and readable */
+    .student-delete {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        background: var(--surface);
+        /* hides the initial's edge */
+        box-shadow: 0 0 0 1px var(--surface);
+        color: var(--danger);
+        cursor: pointer;
+        opacity: 0;
+    }
+    .student-delete svg {
+        width: 12px;
+        height: 12px;
+    }
+    .student-delete:hover {
+        background: var(--color-melon);
+        color: var(--on-color);
+    }
+    .student-chip:hover .student-delete,
+    .student-delete:focus-visible {
+        opacity: 1;
+    }
+    @media (hover: none) {
+        .student-chip {
+            padding-right: 30px;
+        }
+        .student-delete {
+            left: auto;
+            right: 3px;
+            opacity: 1;
+        }
+    }
 
     /* laid out at its size for GRID_CELL_PX_REFERENCE cells, then scaled
        with the seat by --grid-cell-scale so it stays in proportion at every
@@ -745,7 +784,7 @@
         hyphens: auto;
         overflow-wrap: anywhere;
     }
-    .seat-label > span {
+    .seat-label > * {
         display: none;
     }
     .seat-label::after {
