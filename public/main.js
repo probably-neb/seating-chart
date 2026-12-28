@@ -1122,11 +1122,6 @@ function seat_student_drop_indication_disable(seat_ref) {
   }
 }
 
-function unseated_students_get() {
-  const students = sidebar_student_list_ref.querySelectorAll("[data-student]"); // TODO: constantt
-  return students;
-}
-
 /**
  * @param {HTMLElement} seat_ref
  * @returns {HTMLElement | null}
@@ -2532,40 +2527,23 @@ async function chart_save() {
   // cleared before the request finishes, leaving the page triggers several saves at once
   chart_changed = false;
 
-  const seats = new Array();
-  const students = new Array();
-
+  const seats = [];
   for (const seat_ref of seat_refs) {
     if (seat_ref == null) {
       continue;
     }
-    const seat_id = seat_ref.id;
-    assert(seat_id, "seat has id", seat_ref);
+    assert(seat_ref.id, "seat has id", seat_ref);
     const [gridX, gridY] = seat_abs_loc_get(seat_ref);
-
-    seats.push({ id: seat_id, gridX, gridY });
-
-    const student_ref = seat_student_get(seat_ref);
-    if (student_ref) {
-      const name = student_ref.textContent;
-      assert(name, "student has name", student_ref);
-      const student_id = student_ref.id;
-      assert(student_id, "student has id", student_ref);
-
-      const seatID = seat_id;
-      students.push({ id: student_id, name, seatID });
-    }
+    seats.push({ id: seat_ref.id, gridX, gridY });
   }
 
-  const unseated_student_refs = unseated_students_get();
-  for (const student_ref of unseated_student_refs) {
-    const name = student_ref.textContent;
-    assert(name, "student has name", student_ref);
-    const student_id = student_ref.id;
-    assert(student_id, "student has id", student_ref);
-
-    students.push({ id: student_id, name, seatID: null });
-  }
+  // not read from the seats and the list, a student moving between them is
+  // in neither while the move animates
+  const students = student_refs.map((student_ref) => ({
+    id: student_ref.id,
+    name: student_ref.textContent,
+    seatID: student_ref.dataset[STUDENT_DATA_SEAT_ID] ?? null,
+  }));
 
   const data = {
     id: chart_id,
