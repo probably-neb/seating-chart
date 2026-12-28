@@ -4,8 +4,12 @@
     "main": "src/worker.js",
     "account_id": "cfc32c7b7bf9564444f2399b62b863a4",
     "compatibility_date": "2026-09-01",
-    // the default, localhost, can resolve to ::1, which fails to bind where ipv6 is disabled
-    "dev": { "ip": "127.0.0.1" },
+    "dev": {
+        // the default, localhost, can resolve to ::1, which fails to bind where ipv6 is disabled
+        "ip": "127.0.0.1",
+        // the worker sees https urls like in production, or it would redirect to https forever
+        "upstream_protocol": "https"
+    },
     // runs before `wrangler dev` and `wrangler deploy`, so deploys never ship stale css
     "build": {
         "command": "tailwindcss -i src/styles.css -o public/styles.css --minify"

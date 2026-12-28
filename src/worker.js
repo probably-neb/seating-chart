@@ -10,6 +10,14 @@ export default {
      * @param {{ CHARTS: KVNamespace, ASSETS: Fetcher, PASSWORD: string }} env
      */
     async fetch(req, env) {
+        const url = new URL(req.url);
+
+        // before the password check, so it's never asked for over plain http
+        if (url.protocol == "http:") {
+            url.protocol = "https:";
+            return Response.redirect(url, 301);
+        }
+
         // with PASSWORD unset nobody gets in
         const authorization = `Basic ${btoa(`ben:${env.PASSWORD}`)}`;
         if (!env.PASSWORD || req.headers.get("authorization") != authorization) {
@@ -18,8 +26,6 @@ export default {
                 headers: { "www-authenticate": 'Basic realm="deskribe"' },
             });
         }
-
-        const url = new URL(req.url);
 
         // /canvas/<chart_id> is one page, the chart id is read client side
         if (url.pathname.startsWith("/canvas/")) {
