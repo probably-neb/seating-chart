@@ -2518,9 +2518,10 @@ function seats_restore(seats) {
   }
 }
 
-async function chart_save() {
-  console.time("save_chart");
-  const id = chart_id;
+/**
+ * The chart as it's stored, also compared to tell whether anything changed
+ */
+function chart_serialize() {
   const seats = new Array();
   const students = new Array();
 
@@ -2556,34 +2557,48 @@ async function chart_save() {
     students.push({ id: student_id, name, seatID: null });
   }
 
-  const data = {
-    id,
+  return JSON.stringify({
+    id: chart_id,
     name: chart_name_input_ref.value.trim(),
     seats,
     students,
     // FIXME: REMOVE
     cols: 0,
     rows: 0,
-  };
+  });
+}
 
-  console.log("save_chart", data);
+/**
+ * The last chart loaded or sent to the store, null when the send failed
+ * @type {string | null}
+ */
+let chart_saved_json = null;
+
+async function chart_save() {
+  const chart_json = chart_serialize();
+  if (chart_json == chart_saved_json) {
+    return;
+  }
+  // set before the request finishes, leaving the page triggers several saves at once
+  chart_saved_json = chart_json;
 
   // status lives in the save button's tooltip so the toolbar never changes size
   const save_button_ref = document.getElementById("save-button");
   save_button_ref.dataset.tip = "Saving…";
   delete save_button_ref.dataset.state;
-  console.time("save_chart_store");
   try {
-    await Store.chart_save(data);
+    await Store.chart_save(chart_id, chart_json);
   } catch (err) {
-    save_button_ref.dataset.tip = "Couldn't save, try again";
-    save_button_ref.dataset.state = "error";
+    // a newer save replaces this one, otherwise the next autosave tries again
+    if (chart_saved_json == chart_json) {
+      chart_saved_json = null;
+      save_button_ref.dataset.tip = "Couldn't save, try again";
+      save_button_ref.dataset.state = "error";
+    }
     throw err;
   }
-  console.timeEnd("save_chart_store");
   const saved_at = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   save_button_ref.dataset.tip = `Saved at ${saved_at}, autosaves every 30s`;
-  console.timeEnd("save_chart");
 }
 
 async function init() {
@@ -2629,7 +2644,7 @@ async function init() {
     name_apply();
     chart_name_input_ref.addEventListener("input", name_apply);
     // saved when you're done editing, not on every key
-    chart_name_input_ref.addEventListener("change", () => chart_save());
+    chart_name_input_ref.addEventListener("change", chart_save);
     let name_before_edit = chart_name_input_ref.value;
     chart_name_input_ref.addEventListener("focus", () => {
       name_before_edit = chart_name_input_ref.value;
@@ -3438,21 +3453,13 @@ async function init() {
   // {{{ autosave
 
   {
-    console.log("starting save interval", AUTOSAVE_INTERVAL_MS);
-    const _save_interval_handle = setInterval(chart_save, AUTOSAVE_INTERVAL_MS);
-
-    const save_button = document.getElementById("save-button");
-
-    const do_save = () => chart_save();
-
-    save_button.onclick = do_save;
-    window.addEventListener("beforeunload", do_save);
-    window.addEventListener("popstate", do_save);
-    window.addEventListener("pagehide", do_save);
-
-    document.addEventListener("visibilitychange", async () => {
+    chart_saved_json = chart_serialize();
+    setInterval(chart_save, AUTOSAVE_INTERVAL_MS);
+    document.getElementById("save-button").addEventListener("click", chart_save);
+    window.addEventListener("pagehide", chart_save);
+    document.addEventListener("visibilitychange", () => {
       if (document.visibilityState == "hidden") {
-        await chart_save();
+        chart_save();
       }
     });
   }

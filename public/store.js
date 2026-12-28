@@ -35,12 +35,15 @@ export async function chart_get(chart_id) {
     return await res.json();
 }
 
-/** @param {SeatingChart} chart */
-export async function chart_save(chart) {
-    const res = await fetch(chart_url(chart.id), {
+/**
+ * @param {string} chart_id
+ * @param {string} chart_json a SeatingChart
+ */
+export async function chart_save(chart_id, chart_json) {
+    const res = await fetch(chart_url(chart_id), {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(chart),
+        body: chart_json,
         // lets the save finish when it is triggered by the page unloading
         keepalive: true,
     });
