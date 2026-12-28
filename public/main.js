@@ -2231,6 +2231,7 @@ function action_stack_push(action) {
     action_stack.push(action);
   }
   action_stack_index = action_stack.length - 1;
+  chart_changed = true;
   /*
     console.log(
     "action_stack_push",
@@ -2246,6 +2247,7 @@ function action_stack_undo() {
   if (action_stack_index < 0) {
     return;
   }
+  chart_changed = true;
   const action = action_stack[action_stack_index];
   switch (action.kind) {
     case "seat-move": {
@@ -2352,6 +2354,7 @@ function action_stack_redo() {
     action_stack_index--;
     return;
   }
+  chart_changed = true;
   const action = action_stack[action_stack_index];
   assert(action != null);
 
@@ -2518,10 +2521,17 @@ function seats_restore(seats) {
   }
 }
 
-/**
- * The chart as it's stored, also compared to tell whether anything changed
- */
-function chart_serialize() {
+// edited since the last save, every edit to seats and students goes through
+// the action stack, except adding a student
+let chart_changed = false;
+
+async function chart_save() {
+  if (!chart_changed) {
+    return;
+  }
+  // cleared before the request finishes, leaving the page triggers several saves at once
+  chart_changed = false;
+
   const seats = new Array();
   const students = new Array();
 
@@ -2557,7 +2567,7 @@ function chart_serialize() {
     students.push({ id: student_id, name, seatID: null });
   }
 
-  return JSON.stringify({
+  const data = {
     id: chart_id,
     name: chart_name_input_ref.value.trim(),
     seats,
@@ -2565,36 +2575,19 @@ function chart_serialize() {
     // FIXME: REMOVE
     cols: 0,
     rows: 0,
-  });
-}
-
-/**
- * The last chart loaded or sent to the store, null when the send failed
- * @type {string | null}
- */
-let chart_saved_json = null;
-
-async function chart_save() {
-  const chart_json = chart_serialize();
-  if (chart_json == chart_saved_json) {
-    return;
-  }
-  // set before the request finishes, leaving the page triggers several saves at once
-  chart_saved_json = chart_json;
+  };
 
   // status lives in the save button's tooltip so the toolbar never changes size
   const save_button_ref = document.getElementById("save-button");
   save_button_ref.dataset.tip = "Saving…";
   delete save_button_ref.dataset.state;
   try {
-    await Store.chart_save(chart_id, chart_json);
+    await Store.chart_save(data);
   } catch (err) {
-    // a newer save replaces this one, otherwise the next autosave tries again
-    if (chart_saved_json == chart_json) {
-      chart_saved_json = null;
-      save_button_ref.dataset.tip = "Couldn't save, try again";
-      save_button_ref.dataset.state = "error";
-    }
+    // the next autosave tries again
+    chart_changed = true;
+    save_button_ref.dataset.tip = "Couldn't save, try again";
+    save_button_ref.dataset.state = "error";
     throw err;
   }
   const saved_at = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -2642,7 +2635,10 @@ async function init() {
     };
     chart_name_input_ref.value = initial_chart_data.name ?? "";
     name_apply();
-    chart_name_input_ref.addEventListener("input", name_apply);
+    chart_name_input_ref.addEventListener("input", () => {
+      chart_changed = true;
+      name_apply();
+    });
     // saved when you're done editing, not on every key
     chart_name_input_ref.addEventListener("change", chart_save);
     let name_before_edit = chart_name_input_ref.value;
@@ -3399,6 +3395,7 @@ async function init() {
       if (!name) return;
       sidebar_student_input.value = "";
       sidebar_student_list_ref.appendChild(student_create(name));
+      chart_changed = true;
       sidebar_student_input.focus();
     });
 
@@ -3453,7 +3450,6 @@ async function init() {
   // {{{ autosave
 
   {
-    chart_saved_json = chart_serialize();
     setInterval(chart_save, AUTOSAVE_INTERVAL_MS);
     document.getElementById("save-button").addEventListener("click", chart_save);
     window.addEventListener("pagehide", chart_save);
